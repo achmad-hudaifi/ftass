@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rutinan FTASS Malang</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .checked-card { background-color: #d1fae5; border-color: #10b981; }
+        .juz-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen pb-10">
+
+    <header class="bg-green-700 text-white p-6 shadow-lg text-center">
+        <h1 class="text-2xl font-bold">Rutinan FTASS Malang</h1>
+        <p class="text-sm opacity-90 mt-1">Forum Tahfidz Alumni Santri Sidogiri</p>
+    </header>
+
+    <main class="max-w-4xl mx-auto mt-6 px-4">
+        
+        <section class="bg-white p-4 rounded-xl shadow-md mb-6">
+            <h2 class="font-bold text-gray-700 mb-3 border-b pb-2">Detail Khataman</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs text-gray-500 uppercase">Acara & Tanggal</label>
+                    <input type="text" id="eventDetail" class="w-full font-semibold text-lg focus:outline-none" value="Minggu Legi, 26 April 2026">
+                </div>
+                <div>
+                    <label class="block text-xs text-gray-500 uppercase">Lokasi Rumah</label>
+                    <input type="text" id="eventLocation" class="w-full font-semibold text-lg focus:outline-none" value="Muhammad">
+                </div>
+            </div>
+            <p class="text-[10px] text-gray-400 mt-2 italic">*Data tersimpan secara lokal di browser ini.</p>
+        </section>
+
+        <section class="bg-white p-4 rounded-xl shadow-md">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="font-bold text-gray-700">Daftar Progress Juz</h2>
+                <span id="progressText" class="bg-green-100 text-green-700 px-3 py-1 rounded-full text-sm font-bold">0 / 30 Juz</span>
+            </div>
+
+            <div id="juzContainer" class="juz-grid">
+                </div>
+        </section>
+
+        <div class="mt-8 text-center">
+            <button onclick="resetData()" class="text-red-500 text-sm hover:underline font-medium">
+                Reset Semua Data (Mulai Bulan Baru)
+            </button>
+        </div>
+    </main>
+
+    <script>
+        const juzContainer = document.getElementById('juzContainer');
+        const progressText = document.getElementById('progressText');
+        const eventDetail = document.getElementById('eventDetail');
+        const eventLocation = document.getElementById('eventLocation');
+
+        // Load data dari LocalStorage
+        let quranData = JSON.parse(localStorage.getItem('ftass_data')) || 
+                        Array.from({length: 30}, (_, i) => ({ juz: i + 1, name: '', done: false }));
+
+        function init() {
+            renderJuz();
+            
+            // Simpan perubahan detail acara
+            [eventDetail, eventLocation].forEach(el => {
+                el.addEventListener('input', () => {
+                    localStorage.setItem('ftass_event', eventDetail.value);
+                    localStorage.setItem('ftass_loc', eventLocation.value);
+                });
+            });
+
+            // Load detail acara
+            if(localStorage.getItem('ftass_event')) eventDetail.value = localStorage.getItem('ftass_event');
+            if(localStorage.getItem('ftass_loc')) eventLocation.value = localStorage.getItem('ftass_loc');
+        }
+
+        function renderJuz() {
+            juzContainer.innerHTML = '';
+            let completed = 0;
+
+            quranData.forEach((item, index) => {
+                if(item.done) completed++;
+
+                const card = document.createElement('div');
+                card.className = `border-2 rounded-lg p-3 flex flex-col items-center transition-all ${item.done ? 'checked-card border-green-500' : 'bg-gray-50 border-gray-200'}`;
+                
+                card.innerHTML = `
+                    <span class="text-xs font-bold text-gray-400 mb-1">JUZ ${item.juz}</span>
+                    <input type="text" 
+                           placeholder="Nama..." 
+                           value="${item.name}" 
+                           onchange="updateName(${index}, this.value)"
+                           class="w-full text-center text-sm bg-transparent border-b border-transparent focus:border-green-300 focus:outline-none mb-2 font-medium">
+                    
+                    <button onclick="toggleDone(${index})" 
+                            class="w-full py-1 rounded text-[10px] font-bold uppercase tracking-wider transition-colors 
+                            ${item.done ? 'bg-green-600 text-white' : 'bg-gray-200 text-gray-500 hover:bg-green-200'}">
+                        ${item.done ? 'Selesai ✓' : 'Belum'}
+                    </button>
+                `;
+                juzContainer.appendChild(card);
+            });
+
+            progressText.innerText = `${completed} / 30 Juz`;
+            localStorage.setItem('ftass_data', JSON.stringify(quranData));
+        }
+
+        function updateName(index, val) {
+            quranData[index].name = val;
+            save();
+        }
+
+        function toggleDone(index) {
+            quranData[index].done = !quranData[index].done;
+            renderJuz();
+        }
+
+        function save() {
+            localStorage.setItem('ftass_data', JSON.stringify(quranData));
+        }
+
+        function resetData() {
+            if(confirm("Apakah Anda yakin ingin menghapus semua nama dan tanda centang untuk memulai bulan baru?")) {
+                quranData = Array.from({length: 30}, (_, i) => ({ juz: i + 1, name: '', done: false }));
+                renderJuz();
+            }
+        }
+
+        init();
+    </script>
+</body>
+</html>
